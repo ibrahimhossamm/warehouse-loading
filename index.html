@@ -1,224 +1,219 @@
-<html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>التحميل الفعلي – سيارة جملة</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحميل سيارات جملة</title>
 
 <style>
 body {
-  font-family: -apple-system, Tahoma;
-  background:#f2f2f2;
-  margin:0;
-  padding:10px;
+  font-family: Tahoma, Arial;
+  background: #f5f5f5;
+  margin: 0;
+  padding: 10px;
 }
-h2 { text-align:center; margin:5px 0; }
-
+h2 { text-align: center; margin-top: 5px; }
 .box {
-  background:#fff;
-  padding:10px;
-  margin-bottom:10px;
-  border-radius:8px;
-  box-shadow:0 1px 3px rgba(0,0,0,0.1);
+  background: #fff;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
 }
-
-label { font-size:14px; }
-input, select {
-  width:100%;
-  padding:8px;
-  margin-top:4px;
-  margin-bottom:8px;
-  font-size:16px;
-}
-
 button {
-  padding:10px;
-  font-size:16px;
-  border:none;
-  border-radius:6px;
-  margin:4px 0;
+  padding: 8px 12px;
+  margin: 4px;
+  font-size: 14px;
 }
-
-.primary { background:#007aff; color:#fff; }
-.success { background:#34c759; color:#fff; }
-.warn { background:#ff9f0a; color:#fff; }
-.gray { background:#d1d1d6; }
-
 table {
-  width:100%;
-  border-collapse:collapse;
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
 }
 th, td {
-  border-bottom:1px solid #ddd;
-  padding:6px;
-  text-align:center;
-  font-size:14px;
+  border: 1px solid #ccc;
+  padding: 6px;
+  text-align: center;
 }
-
-.locked {
-  background:#e8f8ee;
+th { background: #eee; }
+.hidden { display: none; }
+.locked input { background:#eee; }
+.popup {
+  position: fixed;
+  top: 5%;
+  left: 5%;
+  width: 90%;
+  background: #fff;
+  border: 2px solid #333;
+  padding: 10px;
+  z-index: 1000;
 }
-.hidden { display:none; }
-
-.modal {
-  position:fixed;
+.overlay {
+  position: fixed;
   top:0; left:0;
   width:100%; height:100%;
-  background:rgba(0,0,0,0.4);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  z-index:999;
+  background: rgba(0,0,0,0.4);
+  z-index: 900;
 }
-.modal-content {
-  background:#fff;
-  width:90%;
-  max-height:90%;
-  overflow:auto;
-  padding:12px;
-  border-radius:10px;
-}
+.status-ok { color: green; font-weight: bold; }
 </style>
 </head>
 
 <body>
 
-<h2>التحميل الفعلي</h2>
+<h2>تحميل سيارات جملة</h2>
 
-<!-- تعريف السائق -->
-<div class="box">
-  <label>اسم السائق</label>
-  <input id="driverName" placeholder="اسم السائق">
-  <button class="primary" onclick="startSession()">بدء التحميل</button>
+<!-- صفحة الجلسات -->
+<div id="pageSessions" class="box">
+  <button onclick="openSessionPopup()">➕ إضافة جلسة تحميل</button>
+  <div id="sessionsList"></div>
 </div>
 
-<!-- حالة الجلسة -->
-<div class="box" id="sessionBox" style="display:none">
-  <b id="sessionInfo"></b>
-</div>
-
-<!-- جدول التحميل -->
-<div class="box" id="loadBox" style="display:none">
-  <table id="loadTable">
-    <tr>
-      <th>الصنف</th>
-      <th>الكمية</th>
-      <th>بدل تالف</th>
-      <th>حفظ</th>
-    </tr>
-  </table>
-  <button class="primary" onclick="addLoadRow()">➕ إضافة صنف</button>
-</div>
-
-<!-- أزرار العمليات -->
-<div class="box" id="actionsBox" style="display:none">
-  <button class="warn" onclick="openAdjust()">✏️ تعديل التحميل</button>
-  <button class="gray" onclick="openReturn()">📦 جرد بضاعة راجعة</button>
-</div>
-
-<!-- Popup تعديل التحميل -->
-<div class="modal hidden" id="adjustModal">
-  <div class="modal-content">
-    <h3>تعديل التحميل</h3>
-    <table id="adjustTable">
-      <tr><th>الصنف</th><th>فرق التعديل (+ / -)</th></tr>
-    </table>
-    <button onclick="addAdjustRow()">➕ إضافة صنف</button>
-    <button class="success" onclick="saveAdjust()">حفظ التعديل</button>
-    <button onclick="closeAdjust()">إغلاق</button>
+<!-- صفحة التحميل -->
+<div id="pageLoad" class="hidden">
+  <div class="box">
+    <b id="driverTitle"></b><br>
+    <button onclick="backToSessions()">⬅ الرجوع للجلسات</button>
   </div>
-</div>
 
-<!-- Popup جرد راجع -->
-<div class="modal hidden" id="returnModal">
-  <div class="modal-content">
-    <h3>جرد بضاعة راجعة</h3>
-    <b id="returnDriver"></b>
-    <table id="returnTable">
+  <div class="box">
+    <table id="loadTable">
       <tr>
         <th>الصنف</th>
-        <th>الحالة</th>
-        <th>الكمية</th>
-        <th>ملاحظات</th>
+        <th>الكمية المحمّلة</th>
+        <th>بدل تالف</th>
+        <th>حالة</th>
       </tr>
     </table>
-    <button onclick="addReturnRow()">➕ إضافة بند</button>
-    <button class="success" onclick="saveReturn()">حفظ الجرد</button>
-    <button onclick="closeReturn()">إغلاق</button>
+    <button onclick="addLoadRow()">➕ إضافة صنف</button>
+    <button onclick="openEdit()">✏️ تعديل التحميل</button>
+    <button onclick="openReturn()">📦 جرد بضاعة راجعة</button>
   </div>
+</div>
+
+<!-- Popup جلسة -->
+<div id="overlay" class="overlay hidden"></div>
+<div id="sessionPopup" class="popup hidden">
+  <b>تعريف جلسة تحميل</b><br><br>
+  <input id="driverName" placeholder="اسم السائق"><br>
+  <input id="sessionCode" placeholder="كود الجلسة"><br><br>
+  <button onclick="saveSession()">بدء الجلسة</button>
+  <button onclick="closePopup()">إلغاء</button>
+</div>
+
+<!-- Popup جرد -->
+<div id="returnPopup" class="popup hidden">
+  <b>جرد بضاعة راجعة</b><br><br>
+  <table id="returnTable">
+    <tr>
+      <th>الصنف</th>
+      <th>الحالة</th>
+      <th>الكمية</th>
+    </tr>
+  </table>
+  <button onclick="addReturnRow()">➕ إضافة صنف</button>
+  <button onclick="closePopup()">إغلاق</button>
 </div>
 
 <script>
-let session = null;
+let sessions = JSON.parse(localStorage.getItem('sessions') || '{}');
+let currentSession = null;
 
-function startSession(){
+/* ---------- الصفحة الرئيسية ---------- */
+function renderSessions(){
+  const div = document.getElementById('sessionsList');
+  div.innerHTML = '';
+  Object.keys(sessions).forEach(id=>{
+    const b = document.createElement('button');
+    b.innerText = sessions[id].driver + ' ('+id+')';
+    b.onclick = ()=>openSession(id);
+    div.appendChild(b);
+  });
+}
+renderSessions();
+
+/* ---------- الجلسة ---------- */
+function openSessionPopup(){
+  overlay.classList.remove('hidden');
+  sessionPopup.classList.remove('hidden');
+}
+function closePopup(){
+  overlay.classList.add('hidden');
+  sessionPopup.classList.add('hidden');
+  returnPopup.classList.add('hidden');
+}
+function saveSession(){
   const name = driverName.value.trim();
-  if(!name) return alert('أدخل اسم السائق');
-  session = {
-    driver: name,
-    date: new Date().toLocaleDateString(),
-    load: [],
-    returns: []
-  };
-  sessionInfo.innerText = `السائق: ${name} | التاريخ: ${session.date}`;
-  sessionBox.style.display = loadBox.style.display = actionsBox.style.display = 'block';
+  const code = sessionCode.value.trim();
+  if(!name || !code) return alert('أدخل البيانات');
+  sessions[code] = { driver:name, load:[], returns:[] };
+  localStorage.setItem('sessions', JSON.stringify(sessions));
+  closePopup();
+  renderSessions();
+  openSession(code);
 }
 
-function addLoadRow(data={}){
-  const r = loadTable.insertRow(-1);
-  r.innerHTML = `
-    <td><input value="${data.item||''}"></td>
-    <td><input type="number" value="${data.qty||0}"></td>
-    <td><input type="number" value="${data.replace||0}"></td>
-    <td><button class="success" onclick="saveItem(this)">💾</button></td>
+/* ---------- فتح تحميل ---------- */
+function openSession(id){
+  currentSession = id;
+  document.getElementById('pageSessions').classList.add('hidden');
+  document.getElementById('pageLoad').classList.remove('hidden');
+  driverTitle.innerText = 'السائق: ' + sessions[id].driver;
+  renderLoad();
+}
+function backToSessions(){
+  currentSession = null;
+  pageLoad.classList.add('hidden');
+  pageSessions.classList.remove('hidden');
+}
+
+/* ---------- التحميل ---------- */
+function renderLoad(){
+  const t = loadTable;
+  t.innerHTML = t.rows[0].outerHTML;
+  sessions[currentSession].load.forEach(r=>{
+    const row = t.insertRow(-1);
+    row.className = r.locked ? 'locked' : '';
+    row.innerHTML = `
+      <td><input value="${r.item}" ${r.locked?'disabled':''}></td>
+      <td><input type="number" value="${r.qty}" ${r.locked?'disabled':''}></td>
+      <td><input type="checkbox" ${r.replace?'checked':''} ${r.locked?'disabled':''}></td>
+      <td>${r.locked ? '<span class="status-ok">✔ محفوظ</span>' : '<button onclick="lockRow(this)">حفظ</button>'}</td>
+    `;
+  });
+}
+function addLoadRow(){
+  const row = loadTable.insertRow(-1);
+  row.innerHTML = `
+    <td><input></td>
+    <td><input type="number"></td>
+    <td><input type="checkbox"></td>
+    <td><button onclick="lockRow(this)">حفظ</button></td>
   `;
 }
-
-function saveItem(btn){
-  const row = btn.closest('tr');
-  const item = row.cells[0].children[0].value.trim();
-  const qty = Number(row.cells[1].children[0].value);
-  const rep = Number(row.cells[2].children[0].value);
-  if(!item) return alert('أدخل الصنف');
-  session.load.push({item, qty, rep});
-  row.classList.add('locked');
-  [...row.querySelectorAll('input')].forEach(i=>i.disabled=true);
-  btn.disabled = true;
+function lockRow(btn){
+  const r = btn.closest('tr');
+  const item = r.cells[0].children[0].value;
+  const qty = +r.cells[1].children[0].value;
+  const rep = r.cells[2].children[0].checked;
+  if(!item || qty<=0) return alert('أدخل الصنف والكمية');
+  sessions[currentSession].load.push({item, qty, replace:rep, locked:true});
+  localStorage.setItem('sessions', JSON.stringify(sessions));
+  renderLoad();
 }
 
-function openAdjust(){
-  adjustModal.classList.remove('hidden');
-  adjustTable.innerHTML = adjustTable.rows[0].outerHTML;
-  session.load.forEach(r=>{
-    const row = adjustTable.insertRow(-1);
-    row.innerHTML = `<td>${r.item}</td><td><input type="number" value="0"></td>`;
-  });
+/* ---------- تعديل ---------- */
+function openEdit(){
+  sessions[currentSession].load.forEach(r=>r.locked=false);
+  localStorage.setItem('sessions', JSON.stringify(sessions));
+  renderLoad();
 }
 
-function addAdjustRow(){
-  const r = adjustTable.insertRow(-1);
-  r.innerHTML = `<td><input></td><td><input type="number" value="0"></td>`;
-}
-
-function saveAdjust(){
-  [...adjustTable.rows].slice(1).forEach(r=>{
-    const item = r.cells[0].innerText || r.cells[0].children[0]?.value;
-    const diff = Number(r.cells[1].children[0].value);
-    if(!item || diff===0) return;
-    let found = session.load.find(x=>x.item===item);
-    if(found) found.qty += diff;
-    else session.load.push({item, qty: diff, rep:0});
-  });
-  closeAdjust();
-}
-
-function closeAdjust(){ adjustModal.classList.add('hidden'); }
-
+/* ---------- جرد ---------- */
 function openReturn(){
-  returnDriver.innerText = `السائق: ${session.driver}`;
-  returnModal.classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  returnPopup.classList.remove('hidden');
 }
-
 function addReturnRow(){
   const r = returnTable.insertRow(-1);
   r.innerHTML = `
@@ -231,21 +226,8 @@ function addReturnRow(){
       </select>
     </td>
     <td><input type="number"></td>
-    <td><input></td>
   `;
 }
-
-function saveReturn(){
-  session.returns = [...returnTable.rows].slice(1).map(r=>({
-    item:r.cells[0].children[0].value,
-    state:r.cells[1].children[0].value,
-    qty:Number(r.cells[2].children[0].value),
-    note:r.cells[3].children[0].value
-  }));
-  closeReturn();
-}
-
-function closeReturn(){ returnModal.classList.add('hidden'); }
 </script>
 
 </body>
